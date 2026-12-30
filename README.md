@@ -1,34 +1,122 @@
-# A Lean 4 Formalization of Gene-Regulatory Circuits in the Hill-Kinetic ODE Perspective
+# grn-lean
+### Machine-checked mathematics for genetic circuit design
 
-[![CI](https://github.com/marpaia/grn-lean/actions/workflows/ci.yml/badge.svg)](https://github.com/marpaia/grn-lean/actions/workflows/ci.yml)
+[![CI](https://github.com/zharia/grn-lean/actions/workflows/ci.yml/badge.svg)](https://github.com/zharia/grn-lean/actions/workflows/ci.yml)
 ![Lean](https://img.shields.io/badge/Lean-4.31.0-blue)
 ![Mathlib](https://img.shields.io/badge/Mathlib-v4.31.0-blue)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![proofs: sorry-free](https://img.shields.io/badge/proofs-sorry--free-brightgreen)
 [![built on: crnt-lean](https://img.shields.io/badge/built%20on-crnt--lean-8A2BE2)](https://github.com/marpaia/crnt-lean)
 
-**Formal verification for [LOICA](https://github.com/RudgeLab/LOICA) circuits: machine-checked
-structural certificates for the Hill-kinetic networks LOICA simulates.**
+**A formal-verification library for gene-regulatory networks, connecting the logic of synthetic biology with the rigour of machine-checked mathematics.**
 
-LOICA is where a genetic circuit gets built and scored. You assemble a `GeneticNetwork` from
-`GeneProduct`s and Hill operators, hand it a parameter set, and integrate. That is the SPICE half of
-the design loop, and it is indispensable. It is also, like SPICE, a _sampling_ argument: it tells you
-what the circuit does at the parameter points you swept, and electronic design automation has never
-shipped on that alone. It pairs the simulator with a formal verification tool that discharges a
-property over the whole space at once.
+A living cell is not merely a bag of chemical reactions. It is a dynamic information-processing system. Genes are switched on and off; proteins regulate other genes; molecules activate or repress production; and networks of these interactions can sense their surroundings, retain a state, or produce repeating patterns of activity.
 
-`grn-lean` is that second tool for LOICA. It reads the same network LOICA would integrate and returns
-a **kernel-checked structural certificate**: a guarantee that follows from the _wiring_ alone, and so
-holds at every parameterization, including the corners an ensemble sweep never reached.
+Those behaviours are useful to biology and biotechnology. They are also difficult to predict reliably. A simulation can show what a model does under a particular set of conditions, but a collection of successful simulations does not, by itself, establish what must happen across every permitted parameter choice.
 
-A certificate is a graph-theoretic predicate that is a proven _necessary_ condition for a target
-dynamical regime, read from the topology with no simulation:
+**`grn-lean` addresses that gap.** It represents gene-regulatory circuits mathematically and uses the Lean theorem prover to check proofs about their structure and dynamics. Its aim is to turn important design claims into explicit, inspectable mathematical results—not merely plausible outcomes from a numerical run.
 
-| Regime         | Certificate                                       | Result                                                                                                                          |
-| -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Sensor**     | interaction-graph monotonicity (sign-consistency) | Angeli–Sontag: a monotone system has a unique, monotone steady-state response, so the dose-response and its EC50 are well posed |
-| **Switch**     | a positive feedback loop                          | Thomas / Soulé / Gouzé: a positive circuit is necessary for multistationarity (bistable memory)                                 |
-| **Oscillator** | a negative feedback loop                          | Thomas / Snoussi: a negative circuit is necessary for sustained oscillation                                                     |
+> **In one sentence:** `grn-lean` helps establish, with machine-checked proofs, what the wiring and mathematical model of a genetic circuit can guarantee, what they rule out, and what still needs to be investigated.
+
+## Start here: biology without the jargon
+
+### What is a gene-regulatory network?
+
+A **gene** is a stretch of DNA that can contribute to producing a functional product, often a protein. Some proteins influence whether other genes are expressed. They may increase production (activation) or reduce it (repression).
+
+A **gene-regulatory network (GRN)** is the web of these influences. It can be pictured as a circuit:
+
+- **Genes and gene products** are the components.
+- **Regulatory interactions** are the connections between components.
+- **Activation** turns a downstream response up.
+- **Repression** turns a downstream response down.
+- **Feedback** occurs when a chain of influences eventually affects an earlier part of itself.
+
+The analogy with electronic circuits is useful: both have components, connections, inputs and outputs. But biological components are molecules, their behaviour is governed by biochemical processes, and their responses are often continuous, noisy and dependent on context.
+
+### Three behaviours that matter
+
+<details>
+</details>
+
+| Biological role | Plain-language description | Circuit intuition |
+| --- | --- | --- |
+| **Sensor** | Responds to a changing input, such as the concentration of a molecule. | A signal-processing circuit. |
+| **Switch** | Can settle into distinct states, potentially retaining a choice after the original signal changes. | A memory element. |
+| **Oscillator** | Produces recurring changes in activity over time. | A biological clock or pulse generator. |
+
+These are not just abstract curiosities. Cells use regulatory networks to detect conditions, make decisions about their state, coordinate processes and generate rhythms. Synthetic biology seeks to design and repurpose such networks for useful tasks.
+
+## Why prove anything if we can simulate it?
+
+Simulation is indispensable. It lets researchers explore a model, test hypotheses and see how a proposed circuit behaves under chosen conditions. But a simulation normally answers a bounded question:
+
+*What happens for this model, with these parameter values, initial conditions and numerical settings?*
+
+Formal verification asks a different question:
+
+*Can we prove that a stated property follows from the mathematical assumptions, rather than merely observing it in selected runs?*
+
+That difference matters when a design has many possible parameter values. A parameter sweep samples some of them; a mathematical theorem can establish a statement over an entire specified domain.
+
+Lean is an interactive theorem prover. It checks proof terms using a small trusted logical kernel. In practical terms, this means that a result is not accepted merely because a program printed “true”: the proof itself must satisfy Lean's rules. The proofs in this project are designed to be inspectable, reproducible and free of unfinished `sorry` placeholders.
+
+Formal proof does **not** make a biological model automatically true. It establishes that a conclusion follows from the definitions and assumptions formalised in the project. The quality of the biological model, the accuracy of measured parameters and the provenance of experimental data remain essential.
+
+## What this project does
+
+`grn-lean` formalises the Hill-kinetic gene-regulatory network model used by [LOICA](https://github.com/RudgeLab/LOICA), and provides a machine-checkable analysis of its signed interaction graph.
+
+It currently brings together three layers:
+
+1. **A faithful mathematical representation.** The network structure, operator roles, wiring and kinetic parameters are represented in Lean, with a JSON interface for designs produced by external tools.
+2. **Structural certificates.** The project checks graph properties associated with monotone sensor behaviour, positive feedback and negative feedback. These checks are independent of numerical simulation and, once the signed graph is established, do not depend on choosing one particular parameter point.
+3. **Dynamical theorems.** The project proves selected consequences for the Hill-kinetic model, including results about monotone dose-response behaviour, uniqueness of an EC50 under stated conditions, and properties of equilibria.
+
+A **certificate is a proven necessary-condition test, not a promise that a circuit will exhibit the desired behaviour**. For example, a positive feedback loop is necessary for the multistationarity associated with a switch in the relevant theory; finding that loop does not, by itself, prove that the particular design is bistable. Likewise, the oscillator certificate detects a negative loop, but the full dynamical oscillation result remains open in this project.
+
+This distinction—between a structural clue, a necessary condition and a sufficient dynamical guarantee—is fundamental to reading the results correctly.
+
+## Why this project can make the world a better place
+
+Biology is becoming an engineering discipline. Researchers can increasingly design genetic circuits rather than only observe naturally occurring ones. That creates extraordinary opportunities, but it also raises the standard of evidence needed to trust a design.
+
+A rigorous mathematical foundation can help make that work more reliable.
+
+- **Better scientific decisions.** Researchers can distinguish properties established by proof from behaviours merely observed in a simulation. That makes uncertainty more visible and design decisions more defensible.
+- **Less wasted experimental effort.** Structural analysis can identify designs that lack a necessary feature for a target behaviour before time and resources are spent on extensive simulation or laboratory work. It is a screening aid, not a replacement for experiments.
+- **More reproducible research.** Explicit models, machine-checked theorems and shared conformance cases make assumptions easier to inspect, compare and challenge.
+- **A stronger foundation for synthetic biology.** Formal methods developed for software and engineered systems can be brought to bear on biological circuits, helping researchers reason systematically about sensors, switches and other designed behaviours.
+- **A path towards safer engineering.** Better ways to state and verify design properties can contribute to more disciplined evaluation of engineered biological systems. This project does not certify biosafety or establish clinical suitability; those require additional scientific, experimental and regulatory work.
+- **Open, reusable scientific infrastructure.** By making the formalisation available under an open-source licence, the project gives other researchers and developers a foundation they can inspect, test, extend and build upon.
+
+The larger aspiration is to help move biological engineering from *“the simulation seems to work”* towards *“we know precisely which properties follow from this model, under these assumptions, and we can show why.”*
+
+That is a modest-sounding shift with significant consequences. Better evidence supports better experiments; better experiments support better science; and better science gives society a firmer foundation on which to develop useful technologies.
+
+## What this project does not claim
+
+Scientific precision is part of the project's purpose. Accordingly:
+
+- A proof about a formal model is not proof that the model captures every feature of a living cell.
+- A graph certificate for a necessary condition is not proof that the corresponding behaviour will occur.
+- A successful simulation is not a formal proof.
+- A formal proof is not experimental validation, clinical evidence, or a biosafety assessment.
+- The oscillator certificate currently identifies a negative feedback loop; the full theorem connecting the relevant structural condition to attracting oscillation is not yet established here.
+
+The project states its assumptions and open boundaries alongside its results. That is a strength, not a weakness: a useful verification system must make clear both what it establishes and where its evidence ends.
+
+## Who is this for?
+
+- **Biologists and synthetic-biology researchers** who want to understand what can be established about a regulatory circuit beyond a set of simulation runs.
+- **Computational and systems biologists** interested in formal models of gene regulation and dynamical systems.
+- **Mathematicians and formal-methods researchers** working with graph theory, nonlinear dynamics, theorem proving and verification.
+- **Software and tool developers** building design, simulation or analysis workflows around LOICA and related representations.
+- **Curious readers** who want to see how mathematical proof can contribute to the understanding and engineering of living systems.
+
+You do not need to know Lean to understand the motivation or the biological concepts. The technical sections below are intended for readers who want to inspect the formalisation and reproduce its results.
+
+---
 
 ## The design/validation handoff
 
