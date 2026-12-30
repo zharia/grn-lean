@@ -36,8 +36,6 @@ The analogy with electronic circuits is useful: both have components, connection
 
 ### Three behaviours that matter
 
-<details>
-</details>
 
 | Biological role | Plain-language description | Circuit intuition |
 | --- | --- | --- |
